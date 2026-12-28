@@ -68,8 +68,8 @@ function install() {
     const own = `${root}/../node_modules/vite/bin/vite.js`;
     const built = existsSync(own) ? spawnSync('node', [own, 'build', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' }) : spawnSync('npx', ['vite', 'build'], { cwd: root, stdio: 'inherit', shell: true });
     if (built.status !== 0) throw new Error('The build failed.');
-    const { status } = spawnSync(process.env.BYP ?? 'byp', ['install', '.', '--yes'], { cwd: root, env: { ...env, BYP_PANEL: `docker:${box}` }, stdio: ['ignore', 'inherit', 'inherit'] });
-    if (status !== 0) throw new Error('byp could not install it.');
+    const { status } = spawnSync(process.env.BLX ?? 'blx', ['install', '.', '--yes'], { cwd: root, env: { ...env, BLX_PANEL: `docker:${box}` }, stdio: ['ignore', 'inherit', 'inherit'] });
+    if (status !== 0) throw new Error('blx could not install it.');
 }
 
 function providers(name, { providerPort }) {

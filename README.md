@@ -3,7 +3,7 @@
 People sign in to your panel with an account they already have: Zrzur, Google, Microsoft, GitHub, GitLab, Twitch, Steam, or a provider
 of your own. Or with a passkey: a finger, a face or a PIN instead of a password.
 
-Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
 ![The page Sign-in with five providers and the switch for passkeys](art/page.webp)
 
@@ -125,15 +125,15 @@ The switch for all of them is on the owner page. Here you can take single ones a
 
 You need Pterodactyl v2.
 
-**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/signin/releases/latest). In the admin area open **Extensions**, press **Install**,
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/bloxent/signin/releases/latest). In the admin area open **Extensions**, press **Install**,
 choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
 
-**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+**With one press.** Our page [Bloxent](https://github.com/bloxent/bloxent#install) in the admin area lists all our extensions, installs and updates them, and goes back when
 you do not like a version. You bring it into the panel once.
 
-**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+**With one line.** [blx](https://github.com/bloxent/bloxent) is our tool for the machine the panel runs on. It installs, updates and takes back:
 
-    byp install https://github.com/byteprinthq/signin
+    blx install https://github.com/bloxent/signin
 
 Your panel needs an https address, and `APP_URL` has to be exactly the address people open, with the same `www` or none, the same port, and nothing
 behind it: the panel answers only at the top of an address, not in a folder. The redirect address is made from it. When the owner has the panel open at another
@@ -226,13 +226,13 @@ Administrators and everybody with a role of the extension Staff link by hand onl
 
 ### Together with Sign-up
 
-With the extension [Sign-up](https://github.com/byteprinthq/signup), what you decided there counts here too: closed means closed, its blocked domains are
+With the extension [Sign-up](https://github.com/bloxent/signup), what you decided there counts here too: closed means closed, its blocked domains are
 blocked, and where it asks for an invite or your approval, people begin there and link afterwards. Without it, everybody a provider lets in and who fits
 your lists gets an account at once. The owner page says beside the switch which of these is true for your panel.
 
 ### Together with Zrzur Bot
 
-Whoever connects Zrzur here, on the account page or by signing in with it, is known to [Zrzur Bot](https://github.com/byteprinthq/zrzurbot) at once, by the number of their Zrzur account, never by a
+Whoever connects Zrzur here, on the account page or by signing in with it, is known to [Zrzur Bot](https://github.com/bloxent/zrzurbot) at once, by the number of their Zrzur account, never by a
 name or an e-mail address. The account page says so before connecting, and says what stops before unlinking. Links from before this version are known when the person writes to the bot; the
 bot can write first after their next sign-in with Zrzur. A connection made in the bot does not open the account here: signing in needs the link on the account page, with the password.
 
@@ -291,19 +291,19 @@ package, so no browser loads anything from the providers. Passkeys stay between 
 
 ## Remove it
 
-    byp remove signin
+    blx remove signin
 
 Providers, links, passkeys and the tables of this extension go with it. Accounts that were made here stay, as do entries in the activity log. People without
 a password can get one with "Forgot password".
 
-This is only true while the extension is on. An extension that is switched off is not asked when it is removed, so its tables stay; `byp remove` names them.
+This is only true while the extension is on. An extension that is switched off is not asked when it is removed, so its tables stay; `blx remove` names them.
 When Sign-in is installed again and finds such tables, everything in them starts switched off, and the owner page asks whether to keep or delete it.
 
 ## Build it yourself
 
-    byp dev
+    blx dev
 
-`tests/` holds the pretended provider, a panel to look at, and what is asked of both. You need Docker, Node and byp:
+`tests/` holds the pretended provider, a panel to look at, and what is asked of both. You need Docker, Node and blx:
 
     tests/look.sh signin-look          a panel with people and a provider, on free ports; prints what to try
     tests/look.sh signin-look test     tests/flow.mjs, every way in and every way that must stay shut; empties people and providers
@@ -312,7 +312,7 @@ When Sign-in is installed again and finds such tables, everything in them starts
 
 ## Made by Zrzur
 
-This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+This is part of [Bloxent](https://github.com/bloxent), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
 Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
@@ -326,3 +326,5 @@ Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zr
 - Parts that came from others keep their own licence. They are named in the file.
 
 The source is open to read; it is not "open source" in the sense of the Open Source Initiative, because of the third point.
+
+The line "Bloxent by Zrzur" has to stay visible. Where it is removed or hidden, the extensions of Bloxent stop until it is back. The panel, its servers and its files are not touched, and nothing is sent to us. Other changes to the code are allowed as the license says.

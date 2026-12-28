@@ -9,5 +9,5 @@
 #   tests/look.sh <project name> test [part]  tests/flow.mjs on this panel; it empties providers and people first
 #   tests/look.sh <project name> unit         tests/unit.php on this panel
 #   tests/look.sh <project name> clean        take all of it away
-# Needs docker, node and byp (or BYP=<path of byp>). Free ports and a free address range are found by themselves.
+# Needs docker, node and blx (or BLX=<path of blx>). Free ports and a free address range are found by themselves.
 exec node "$(dirname "$0")/look.mjs" "$@"

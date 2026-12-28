@@ -33,7 +33,7 @@ final class Outside
         $size = 0;
         $body = Utils::streamFor(Utils::tryFopen('php://temp', 'r+'));
 
-        return Http::withHeaders(['User-Agent' => 'Byteprint-Signin/1.0', 'Accept' => 'application/json'])
+        return Http::withHeaders(['User-Agent' => 'Bloxent-Signin/1.0', 'Accept' => 'application/json'])
             ->timeout($seconds)
             ->connectTimeout(5)
             // What was checked is what is asked, whatever stands in the call that follows.

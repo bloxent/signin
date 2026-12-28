@@ -169,7 +169,7 @@ final class Client
     private function probe(): array
     {
         try {
-            $this->exchange('byteprint-check-'.bin2hex(random_bytes(12)), Attempts::random());
+            $this->exchange('bloxent-check-'.bin2hex(random_bytes(12)), Attempts::random());
         } catch (Problem $problem) {
             return match (true) {
                 $problem->why === 'code_refused' => ['good', 'found_client', []],
@@ -192,7 +192,7 @@ final class Client
         if (in_array($this->provider->kind, ['zrzur', 'github', 'twitch'], true)) {
             return $later;
         }
-        $address = $this->signInAddress(['state' => 'byteprint-check', 'verifier' => Attempts::random(), 'nonce' => Attempts::random()]);
+        $address = $this->signInAddress(['state' => 'bloxent-check', 'verifier' => Attempts::random(), 'nonce' => Attempts::random()]);
         if ($this->provider->speaksOpenId()) {
             $address .= '&prompt=none';
         }

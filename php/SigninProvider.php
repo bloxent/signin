@@ -20,6 +20,7 @@ final class SigninProvider extends ExtensionProvider
     /** What listens to the panel catches its own faults: they are written into the log, and the panel goes on. */
     public function boot(): void
     {
+        Named::orStop($this->id(), $this->extensionPath());
         $this->loadExtensionTranslations();
         // The names of our entries in the activity log live where the panel looks for them.
         $loader = $this->app->make('translator')->getLoader();

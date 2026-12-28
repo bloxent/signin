@@ -3,6 +3,7 @@ import { definePterodactylExtension } from '@pterodactyl/sdk';
 import Account, { Connect } from './Account';
 import { ButtonsAbove, ButtonsBelow } from './SignIn';
 import { tell, type Shown } from './shown';
+import { named } from './named';
 
 export default definePterodactylExtension({
     setup({ slots, screens, config }) {
@@ -11,6 +12,6 @@ export default definePterodactylExtension({
         slots.register('auth.login.form.after', ButtonsBelow);
         slots.register('account.overview.before', Connect);
         slots.register('account.overview.after', Account);
-        screens.register('providers', () => import('./admin/Page'));
+        screens.register('providers', named(() => import('./admin/Page')));
     },
 });
