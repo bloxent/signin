@@ -93,6 +93,7 @@ function providers(name, { providerPort }) {
         all: [
             zrzur('zrzur', 'Zrzur'),
             ...[['google', 'Google'], ['microsoft', 'Microsoft'], ['github', 'GitHub'], ['gitlab', 'GitLab'], ['twitch', 'Twitch'], ['steam', 'Steam']].map(([kind, label]) => ({ kind, slug: kind, label, client_id: 'made-up' })),
+            { kind: 'paymenter', slug: 'paymenter', label: 'Our shop', addresses: { shop: `${outside}/paymenter` } },
             oidc('oidc', 'Northwind Games'),
             plain('oauth', 'The shop'),
         ],

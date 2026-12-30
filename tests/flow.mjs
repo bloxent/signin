@@ -1153,6 +1153,87 @@ const parts = {
         await calm();
         is('check with a wrong secret', false, (await checked(one)).includes('good found_client'));
     },
+    async 'a shop with Paymenter'() {
+        const form = (more) => admin.post(`${api}/providers`, { kind: 'paymenter', slug: 'paymenter', label: 'Our shop', client_id: 'panel', client_secret: 'only-for-tests', enabled: true, ...more });
+        for (const [address, want] of [[undefined, 422], ['', 422], ['http://127.0.0.1:9000', 422], ['http://cache:6379', 422], ['javascript:alert(1)', 422]]) {
+            is(`address ${address}`, want, (await form(address === undefined ? {} : { addresses: { shop: address } })).status);
+        }
+        const one = (await form({ addresses: { shop: `${inside}/paymenter/` } })).data;
+        is('customers are let in from the start', [true, true], [one.rules.link_by_email, one.rules.create]);
+        is('the check knows client and redirect address', ['good found_client', 'good found_redirect'], (await checked(one)).slice(-2));
+
+        // Somebody who is only in the shop.
+        const nina = { sub: '7', name: 'Nina Berg', email: 'nina@example.test', username: 'not-said' };
+        const fresh = await enterAs('paymenter', nina);
+        const sent = new URL(fresh.last.sent);
+        is('new: comes in at once', ['nina-berg', '/paymenter/oauth/authorize', 'profile', 'S256', null], [await fresh.who(), sent.pathname, sent.searchParams.get('scope'), sent.searchParams.get('code_challenge_method'), sent.searchParams.get('nonce')]);
+        is('and again the same account', 'nina-berg', await (await enterAs('paymenter', { ...nina, email: 'moved@example.test', name: 'Other Name' })).who());
+
+        // Somebody the shop made an account for, with a password nobody has ever seen.
+        const key = await tool('key');
+        const make = async (name, more = {}) => (await fetch(`${panel}/api/application/users`, {
+            method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+            body: JSON.stringify({ email: `${name}@example.test`, username: name, first_name: name, last_name: 'Example', ...more }),
+        })).status;
+        const unopened = async (name) => (await rows('select u.id from signin_unopened o join users u on u.id = o.user_id where u.username = ?', name)).length;
+        is('the shop makes it', [201, 1], [await make('omar'), await unopened('omar')]);
+        const omar = await enterAs('paymenter', { sub: '8', name: 'Omar Sad', email: 'omar@example.test' });
+        is('one press and the customer is in the account of their servers', ['omar', 0, 1], [await omar.who(), await unopened('omar'), (await log('signin:link-email')).length]);
+        const mine = (await omar.get('/extensions/signin/account')).data;
+        is('the account page knows there is no password yet', false, mine?.password);
+        is('for good: with another number the same address opens nothing', null, await (await enterAs('paymenter', { sub: '88', name: 'Omar Two', email: 'omar@example.test' })).who());
+
+        // The shop does not know whether the address is right.
+        await make('pia');
+        const pia = await enterAs('paymenter', { sub: '9', name: 'Pia Low', email: 'pia@example.test', verified: false });
+        is('address not confirmed: not in, asked for one', [null, 'pia@example.test'], [await pia.who(), (await pia.state()).person?.email]);
+        await calm();
+        await pia.post('/extensions/signin/person/email', { email: 'pia@example.test' });
+        const code = (await letter('pia@example.test', 'code'))?.code;
+        is('a wrong code opens nothing', [true, null], [(await pia.post('/extensions/signin/person/code', { code: code === '111111' ? '222222' : '111111' })).status >= 400, await pia.who()]);
+        const right = await pia.post('/extensions/signin/person/code', { code });
+        is('the code opens it', [200, 'pia', 0], [right.status, await pia.who(), await unopened('pia')]);
+
+        // Somebody was in there before: both proofs, as ever.
+        await make('rami');
+        await tool('password', { username: 'rami' });
+        const rami = await enterAs('paymenter', { sub: '10', name: 'Rami', email: 'rami@example.test', verified: true });
+        is('a password was chosen: both proofs', [null, true, true], await rami.state().then(async ({ person }) => [await rami.who(), person?.link, person?.needs]));
+        await new Browser().password('rami');
+        is('after a sign-in it is an account like every other', 0, await unopened('rami'));
+        is('made with a password somebody knows', [201, 0], [await make('sara', { password: 'only-for-tests-1' }), await unopened('sara')]);
+        const mira = await enterAs('paymenter', { sub: '11', name: 'Mira', email: 'mira@example.test' });
+        is('an account from before: both proofs', [null, true], [await mira.who(), (await mira.state()).person?.needs]);
+        await make('tala', { root_admin: true });
+        const tala = await enterAs('paymenter', { sub: '12', name: 'Tala', email: 'tala@example.test' });
+        is('never into an administrator', [null, 'link_by_hand'], [await tala.who(), await message(tala)]);
+
+        // The owner lets nobody new in, only those who bought.
+        await calm();
+        await change(one, { rules: { link_by_email: true, create: false } });
+        await make('umar');
+        is('only buyers: a buyer', 'umar', await (await enterAs('paymenter', { sub: '13', name: 'Umar', email: 'umar@example.test' })).who());
+        const vera = await enterAs('paymenter', { sub: '14', name: 'Vera', email: 'vera@example.test' });
+        is('only buyers: somebody else', [null, 'unknown_person'], [await vera.who(), await message(vera)]);
+        await change(one, { rules: { link_by_email: false, create: true } });
+        await make('wael');
+        const wael = await enterAs('paymenter', { sub: '15', name: 'Wael', email: 'wael@example.test' });
+        is('switched off: the address opens nothing', [null, 1], [await wael.who(), await unopened('wael')]);
+
+        // Any other provider says nothing about an account the shop made, whatever it calls verified.
+        await add(plain, { rules: { link_by_email: true, create: true } });
+        const other = await enterAs('oauth', { sub: '16', name: 'Wael', email: 'wael@example.test', verified: true });
+        is('another provider does not open it', [null, 'link_by_hand', 1], [await other.who(), await message(other), await unopened('wael')]);
+
+        await calm();
+        await lies(one, { 'no-sub': 'no_id', 'token-html': 'not_json', 'token-huge': 'no_answer', 'token-silent': 'no_answer', error: 'sent_back' });
+        is('people hang on the address', 'basis_in_use', (await change(one, { addresses: { shop: `${inside}/plain` }, client_secret: 'only-for-tests' })).data.problem);
+        is('another address needs the secret again', 422, (await change(one, { addresses: { shop: `${inside}/plain` } })).status);
+        await tool('leave', { username: 'umar' });
+        await make('yara');
+        await tool('leave', { username: 'yara' });
+        is('a deleted account leaves nothing', 0, (await rows('select user_id from signin_unopened where user_id not in (select id from users)')).length);
+    },
     async 'Steam gives a number and nothing else'() {
         const one = await pretend('steam', { home: `${inside}/steam` });
         const mira = await linkMira('steam');
@@ -1455,7 +1536,9 @@ const parts = {
 };
 
 const only = process.argv[2] ?? '';
-for (const [name, run] of Object.entries(parts)) {
+// Several panels can share the work: PART=1/3 takes every third part, beginning with the first.
+const [share, shares] = (process.env.PART ?? '1/1').split('/').map(Number);
+for (const [name, run] of Object.entries(parts).filter((_, place) => place % shares === share - 1)) {
     if (!name.includes(only)) continue;
     part = name;
     await tool('fresh');

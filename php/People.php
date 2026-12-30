@@ -82,6 +82,10 @@ final readonly class People
 
             return [$owner, 'email'];
         }
+        // A shop need not ask for a confirmed address before it sells. Its customers confirm it here; whether there is an account shows only after the code.
+        if ($email === null && $provider->kind === 'paymenter' && $provider->rule('link_by_email')) {
+            return null;
+        }
         $this->mayJoin($provider, $identity);
         if ($email === null) {
             return null;
@@ -91,6 +95,15 @@ final readonly class People
         }
 
         return [$this->create($provider, $identity, $email), 'created'];
+    }
+
+    /**
+     * May this person be the first in an account nobody has ever been in? Only from a shop, which is where such accounts come from: the owner
+     * chose it for that. The word of any other provider about an address is not enough for an account that is here already.
+     */
+    public static function mayOpen(Provider $provider, User $user): bool
+    {
+        return $provider->kind === 'paymenter' && $provider->rule('link_by_email') && self::isUnopened($user) && ! self::isPowerful($user);
     }
 
     /** Asked again before every new account and link: between the first question and the code half an hour may pass. */
@@ -112,7 +125,7 @@ final readonly class People
      */
     public static function mayLinkByEmail(Provider $provider, User $user): void
     {
-        if (self::isPowerful($user) || (! self::isProven($user) && ! self::hasPassword($user))
+        if (self::isPowerful($user) || (! self::isProven($user) && ! self::mayOpen($provider, $user) && ! self::hasPassword($user))
             || Link::query()->where('provider_id', $provider->id)->where('user_id', $user->id)->exists()) {
             throw new Problem('link_by_hand', ['provider' => $provider->label], 409);
         }
@@ -136,6 +149,30 @@ final readonly class People
     public static function isProven(User $user): bool
     {
         return DB::table('signin_proven')->where('user_id', $user->id)->value('email') === self::emailPrint($user);
+    }
+
+    /** Made over the application API without a password, by a shop for example. Kept until the first time somebody comes in. */
+    public static function rememberUnopened(User $user): void
+    {
+        foreach (['signin_accounts', 'signin_unopened'] as $table) {
+            DB::table($table)->updateOrInsert(['user_id' => $user->id], ['password_print' => hash('sha256', $user->password)]);
+        }
+    }
+
+    /**
+     * Has nobody ever been in this account? Then nobody can have given it the address of somebody else, and whoever reads the mail of that
+     * address could open it with "forgot password" anyway. So it needs no password for the first link: there is none anybody knows.
+     */
+    public static function isUnopened(User $user): bool
+    {
+        return DB::table('signin_unopened')->where('user_id', $user->id)->value('password_print') === hash('sha256', $user->password)
+            && ! Link::query()->where('user_id', $user->id)->exists() && ! Passkey::query()->where('user_id', $user->id)->exists();
+    }
+
+    /** From the first sign-in on it is an account like every other, for good. */
+    public static function opened(int $user): void
+    {
+        DB::table('signin_unopened')->where('user_id', $user)->delete();
     }
 
     private static function emailPrint(User $user): string
@@ -223,6 +260,12 @@ final readonly class People
     {
         return self::alone($provider, $identity, function () use ($provider, $identity, $email): array {
             self::mustNotBeGone($provider, $identity);
+            $owner = self::byEmail($email);
+            if ($owner !== null && self::mayOpen($provider, $owner)) {
+                self::domainMayJoin($provider, $email);
+
+                return [$owner, 'email'];
+            }
             $this->mayJoin($provider, $identity);
 
             return [$this->create($provider, $identity, $email), 'created'];
@@ -416,6 +459,7 @@ final readonly class People
         rescue(fn () => Link::query()->where('user_id', $user->id)->get()->each(fn (Link $link) => rescue(fn () => Gone::remember($link, 'deleted'), fn () => rescue(fn () => $link->delete()))));
         rescue(fn () => DB::table('signin_passkeys')->where('user_id', $user->id)->delete());
         rescue(fn () => DB::table('signin_accounts')->where('user_id', $user->id)->delete());
+        rescue(fn () => self::opened($user->id));
         rescue(fn () => DB::table('signin_proven')->where('user_id', $user->id)->delete());
     }
 }

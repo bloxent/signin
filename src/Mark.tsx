@@ -5,6 +5,7 @@ import githubWhite from './logos/github-white.svg';
 import gitlab from './logos/gitlab.svg';
 import google from './logos/google.svg';
 import microsoft from './logos/microsoft.svg';
+import paymenter from './logos/paymenter.svg';
 import steamBlack from './logos/steam-black.svg';
 import steamWhite from './logos/steam-white.svg';
 import twitch from './logos/twitch.svg';
@@ -20,6 +21,7 @@ const logos: Partial<Record<Kind, [string, string?]>> = {
     gitlab: [gitlab],
     twitch: [twitch],
     steam: [steamWhite, steamBlack],
+    paymenter: [paymenter],
 };
 
 /** What stands before the name of a provider: its logo, the owner's own picture, or else a plain key. The name is always beside it. */

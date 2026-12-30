@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Signin;
 
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Pterodactyl\Events\Auth\DirectLogin;
 use Pterodactyl\Events\Extensions\ExtensionRemoved;
+use Pterodactyl\Events\User\Created;
 use Pterodactyl\Events\User\Deleted;
 use Pterodactyl\Extensions\ExtensionProvider;
 
@@ -44,6 +46,15 @@ final class SigninProvider extends ExtensionProvider
         Event::listen(DirectLogin::class, function (DirectLogin $event): void {
             rescue(fn () => People::entered($event->user));
         });
+        // A shop makes accounts over the application API, with a password nobody has ever seen.
+        Event::listen(Created::class, function (Created $event): void {
+            if (request()->is('api/application/users') && blank(request()->input('password'))) {
+                rescue(fn () => People::rememberUnopened($event->user));
+            }
+        });
+        Event::listen(Login::class, function (Login $event): void {
+            rescue(fn () => People::opened((int) $event->user->getAuthIdentifier()));
+        });
         Event::listen(Deleted::class, function (Deleted $event): void {
             People::forget($event->user);
         });
@@ -56,9 +67,9 @@ final class SigninProvider extends ExtensionProvider
 
     private static function forgetEverything(): void
     {
-        foreach (['signin_passkeys', 'signin_gone', 'signin_proven', 'signin_accounts', 'signin_links', 'signin_providers'] as $table) {
+        foreach (['signin_unopened', 'signin_passkeys', 'signin_gone', 'signin_proven', 'signin_accounts', 'signin_links', 'signin_providers'] as $table) {
             Schema::dropIfExists($table);
         }
-        DB::table('migrations')->whereIn('migration', ['2026_12_23_000000_create_signin_tables', '2026_12_23_100000_add_mark_to_signin_providers', '2026_12_23_110000_add_zrzur_to_signin_links', '2026_12_23_120000_complete_signin_tables', '2026_12_26_000000_create_signin_passkeys', '2026_12_26_100000_add_home_to_signin_passkeys'])->delete();
+        DB::table('migrations')->whereIn('migration', ['2026_12_23_000000_create_signin_tables', '2026_12_23_100000_add_mark_to_signin_providers', '2026_12_23_110000_add_zrzur_to_signin_links', '2026_12_23_120000_complete_signin_tables', '2026_12_26_000000_create_signin_passkeys', '2026_12_26_100000_add_home_to_signin_passkeys', '2026_12_30_000000_create_signin_unopened'])->delete();
     }
 }

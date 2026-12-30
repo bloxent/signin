@@ -219,6 +219,7 @@ return [
         'gitlab' => 'gitlab.com or your own. Gives a name and an e-mail address',
         'twitch' => 'Gives a name and an e-mail address',
         'steam' => 'Needs no keys. Gives only a number, no name and no e-mail address',
+        'paymenter' => 'Your shop. Customers come in with their account there and find their servers',
     ],
     'tenant' => [
         'label' => 'Who can sign in',
@@ -239,6 +240,7 @@ return [
         'token' => 'Address for tokens',
         'profile' => 'Address of the profile',
         'gitlab' => 'Address of your GitLab',
+        'shop' => 'Address of your shop',
     ],
     'field' => [
         'about' => 'What the provider calls things. A dot goes one level deeper, as in user.id.',
@@ -253,6 +255,7 @@ return [
         'always' => 'People who linked it on their account page can sign in with it. The switches are for everybody else.',
         'email' => 'Recognise people by their e-mail address',
         'email_text' => 'When the provider says an address is verified and an account here has the same one, the person can link both: with a code sent to that address and the password of the account. After that, further providers need one press. Never for administrators or people with a Staff role.',
+        'email_shop' => 'When the shop made an account here for its customer and nobody has been in it yet, one press opens it. An address the shop has not confirmed gets a code first. Every other account with the same address needs a code and its password. Never for administrators or people with a Staff role.',
         'email_risk' => 'People can change the address of their account here without a proof. That is why the code and the password are both asked for, and again after every change of the address.',
         'create' => 'Make an account for new people',
         'create_text' => 'Otherwise only people who have an account here can use it. New accounts are never administrators.',
@@ -399,5 +402,8 @@ return [
         'twitch_2' => 'Enter the redirect address under “OAuth Redirect URLs” and choose a category.',
         'twitch_3' => 'Open the application again with “Manage”, press “New Secret” and copy it with the client ID into the boxes below.',
         'steam' => 'Steam needs no registration and no keys. It tells the panel only the number of the Steam account; the panel asks Steam each time whether the answer is real.',
+        'paymenter_1' => 'In your shop, open “Admin”, “Other” and “OAuth Clients”, and press “New OAuth Client”.',
+        'paymenter_2' => 'Enter any name, put the redirect address into “Redirect” and press Enter there, then create it.',
+        'paymenter_3' => 'Copy the secret at once: the shop shows it only this one time. The “Client id” stands on the page of the client.',
     ],
 ];

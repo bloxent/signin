@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class Provider extends Model
 {
-    public const array KINDS = ['zrzur', 'google', 'microsoft', 'github', 'gitlab', 'twitch', 'steam', 'oidc', 'oauth'];
+    public const array KINDS = ['zrzur', 'google', 'microsoft', 'github', 'gitlab', 'twitch', 'steam', 'paymenter', 'oidc', 'oauth'];
 
     /** These have a secret we can do without, or no client at all. */
     public const array NO_SECRET = ['zrzur', 'oidc', 'steam'];
@@ -138,6 +138,7 @@ final class Provider extends Model
     {
         return $this->kind."\n".match ($this->kind) {
             'zrzur' => $this->address('api'),
+            'paymenter' => $this->address('shop'),
             'oidc', 'gitlab' => rtrim($this->address('issuer'), '/'),
             'oauth' => $this->address('profile')."\n".($this->fields['id'] ?? ''),
             default => '',
@@ -165,6 +166,8 @@ final class Provider extends Model
             'oauth' => array_values(array_filter(explode(' ', $this->fields['scopes'] ?? ''))),
             'twitch' => $this->wantsEmail() ? ['openid', 'user:read:email'] : ['openid'],
             'steam' => [],
+            // The only one there is. It gives name, address and whether the address is confirmed.
+            'paymenter' => ['profile'],
             default => $this->wantsEmail() ? ['openid', 'profile', 'email'] : ['openid', 'profile'],
         };
     }

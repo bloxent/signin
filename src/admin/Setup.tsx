@@ -11,8 +11,8 @@ import Findings, { type Finding } from './Findings';
 import Picture from './Picture';
 import Redirect from './Redirect';
 
-const kinds: Kind[] = ['zrzur', 'google', 'microsoft', 'github', 'gitlab', 'twitch', 'steam', 'oidc', 'oauth'];
-const names: Record<Kind, string> = { zrzur: 'Zrzur', google: 'Google', microsoft: 'Microsoft', github: 'GitHub', gitlab: 'GitLab', twitch: 'Twitch', steam: 'Steam', oidc: 'OpenID Connect', oauth: 'OAuth 2' };
+const kinds: Kind[] = ['zrzur', 'google', 'microsoft', 'github', 'gitlab', 'twitch', 'steam', 'paymenter', 'oidc', 'oauth'];
+const names: Record<Kind, string> = { zrzur: 'Zrzur', google: 'Google', microsoft: 'Microsoft', github: 'GitHub', gitlab: 'GitLab', twitch: 'Twitch', steam: 'Steam', paymenter: 'Paymenter', oidc: 'OpenID Connect', oauth: 'OAuth 2' };
 
 /** Where the provider hands out its keys. Your own provider has no address we could know. */
 const keys: Partial<Record<Kind, string>> = {
@@ -39,6 +39,7 @@ const boxes: Partial<Record<Kind, { name: string; hint: string; needed: boolean 
         { name: 'api', hint: 'https://api.zrzur.com', needed: false },
     ],
     gitlab: [{ name: 'issuer', hint: 'https://gitlab.example.com', needed: true }],
+    paymenter: [{ name: 'shop', hint: 'https://shop.example.com', needed: true }],
     oidc: [{ name: 'issuer', hint: 'https://login.example.com/realms/main', needed: true }],
     oauth: [
         { name: 'authorize', hint: 'https://shop.example.com/oauth/authorize', needed: true },
@@ -174,9 +175,9 @@ function Keys({ kind, provider, onSaved, onClose }: { kind: Kind; provider: Prov
         gcTime: 0,
     });
     const redirect = provider?.redirect ?? next?.redirect;
-    // A Zrzur or GitLab of the owner's own hands out its keys itself.
-    const home = ownable(kind) && own ? (addresses[kind === 'zrzur' ? 'app' : 'issuer'] ?? '').trim().replace(/\/+$/, '') : '';
-    const page = /^https?:\/\/./.test(home) ? `${home}${kind === 'zrzur' ? '/developers' : '/-/user_settings/applications'}` : keys[kind];
+    // A Zrzur or GitLab of the owner's own hands out its keys itself, and so does every Paymenter.
+    const home = kind === 'paymenter' || (ownable(kind) && own) ? (addresses[{ zrzur: 'app', paymenter: 'shop' }[kind as string] ?? 'issuer'] ?? '').trim().replace(/\/+$/, '') : '';
+    const page = /^https?:\/\/./.test(home) ? `${home}${{ zrzur: '/developers', paymenter: '/admin/oauth-clients' }[kind as string] ?? '/-/user_settings/applications'}` : keys[kind];
 
     /** Both buttons send the same form: "Check" asks the provider with it, "Save" keeps it. */
     const send = async (what: 'check' | 'save') => {
@@ -375,7 +376,7 @@ function Who({ provider, signup, onSaved, onBack }: { provider: Provider; signup
             <p className='signin:text-sm signin-quiet'>{t('who.always')}</p>
             {vouches(provider.kind) ? (
                 <div>
-                    <Switch checked={rules.link_by_email} onChange={(link_by_email) => set({ link_by_email })} label={t('who.email')} description={t('who.email_text')} />
+                    <Switch checked={rules.link_by_email} onChange={(link_by_email) => set({ link_by_email })} label={t('who.email')} description={t(provider.kind === 'paymenter' ? 'who.email_shop' : 'who.email_text')} />
                     {rules.link_by_email && (
                         <Alert type='warning' className='signin-note signin-calm signin:mt-3'>
                             {t('who.email_risk')}

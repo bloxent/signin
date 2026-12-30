@@ -138,7 +138,9 @@ final class GuestController
             ['email' => ['bail', 'required', 'string', 'regex:/^[\x21-\x7e]+$/', ...array_filter(CreateUser::rules()['email'], fn (mixed $rule): bool => $rule !== 'required' && ! $rule instanceof Unique)]],
         )['email'];
         People::domainMayJoin($person['provider'], $email);
-        self::sendCode($person['id'], $email, User::query()->where('email', $email)->exists() ? 'taken' : 'code', $person['provider']);
+        $owner = People::byEmail($email);
+        $taken = $owner !== null ? ! People::mayOpen($person['provider'], $owner) : User::query()->where('email', $email)->exists();
+        self::sendCode($person['id'], $email, $taken ? 'taken' : 'code', $person['provider']);
         $session->put(self::PERSON.'.sent', $email);
 
         return new JsonResponse(['sent' => true]);
@@ -272,7 +274,8 @@ final class GuestController
         $session->forget(self::PERSON);
         $found = $this->people->find($provider, $identity);
         [$user, $how] = $found ?? [null, 'new'];
-        if ($how === 'new' || $how === 'email') {
+        // The shop made this account for its customer and confirmed the address, and nobody has ever been in it: it opens at once.
+        if ($how === 'new' || ($how === 'email' && ! People::mayOpen($provider, $user))) {
             $person = ['id' => Attempts::random(), 'provider' => $provider->id, 'path' => $path, 'since' => time(), 'identity' => Crypt::encrypt($identity->toArray())];
             if ($user !== null) {
                 $person += ['user' => $user->id, 'sent' => strtolower($user->email)];

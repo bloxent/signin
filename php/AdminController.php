@@ -93,7 +93,8 @@ final class AdminController
     {
         $data = $this->validated($request, null);
         $provider = DB::transaction(function () use ($data): Provider {
-            $provider = new Provider($data + ['rules' => [], 'position' => (int) Provider::query()->max('position') + 1]);
+            // A shop knows its customers: they are let in, unless the owner says no in the next step.
+            $provider = new Provider($data + ['rules' => $data['kind'] === 'paymenter' ? ['link_by_email' => true, 'create' => true] : [], 'position' => (int) Provider::query()->max('position') + 1]);
             $this->store($provider);
 
             return $provider;
@@ -269,7 +270,7 @@ final class AdminController
         $field = ['nullable', 'string', 'regex:/^[A-Za-z0-9_.-]{1,60}$/'];
         $data = $request->validate([
             'kind' => $new ? ['required', Rule::in(Provider::KINDS)] : ['prohibited'],
-            'slug' => $new ? ['required', 'string', 'max:40', "regex:/^(zrzur|google|microsoft|github|gitlab|twitch|steam|oidc|oauth)(-[0-9]{1,6})?$/", Rule::unique('signin_providers', 'slug')] : ['prohibited'],
+            'slug' => $new ? ['required', 'string', 'max:40', "regex:/^(zrzur|google|microsoft|github|gitlab|twitch|steam|paymenter|oidc|oauth)(-[0-9]{1,6})?$/", Rule::unique('signin_providers', 'slug')] : ['prohibited'],
             'label' => ['bail', $must, 'string', 'min:1', 'max:40', 'not_regex:/[\p{C}<>]/u', function (string $name, mixed $value, callable $fail) use ($old): void {
                 // Two buttons with the same words cannot be told apart.
                 if (Provider::query()->where('label', $value)->when($old, fn ($query) => $query->whereKeyNot($old->id))->exists()) {
@@ -293,6 +294,7 @@ final class AdminController
             'addresses.app' => $kind === 'zrzur' ? $address('nullable') : ['exclude'],
             'addresses.api' => $kind === 'zrzur' ? $address('nullable') : ['exclude'],
             'addresses.issuer' => $kind === 'gitlab' ? $address('nullable') : $address($needed('oidc')),
+            'addresses.shop' => $address($needed('paymenter')),
             'addresses.authorize' => $address($needed('oauth')),
             'addresses.token' => $address($needed('oauth')),
             'addresses.profile' => $address($needed('oauth')),
@@ -317,7 +319,7 @@ final class AdminController
             $data['client_id'] = '';
         }
         // The check leaves names in here that it does not know, and it leaves out an empty list. An empty one means: back to the common address.
-        $known = ['zrzur' => ['app', 'api'], 'gitlab' => ['issuer'], 'oidc' => ['issuer'], 'oauth' => ['authorize', 'token', 'profile']][$kind] ?? [];
+        $known = ['zrzur' => ['app', 'api'], 'gitlab' => ['issuer'], 'oidc' => ['issuer'], 'paymenter' => ['shop'], 'oauth' => ['authorize', 'token', 'profile']][$kind] ?? [];
         $boxes = ['microsoft' => ['tenant'], 'oauth' => ['id', 'name', 'email', 'verified', 'scopes']][$kind] ?? [];
         foreach (['addresses' => $known, 'fields' => $boxes] as $name => $names) {
             if (isset($data[$name]) || ($request->has($name) && in_array($kind, ['zrzur', 'gitlab', 'microsoft'], true))) {

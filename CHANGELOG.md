@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Paymenter: people sign in to the panel with their account in your shop. Enter the address of the shop and two keys, nothing else
+- Customers find their servers at once: when the shop made their account in the panel, and nobody has ever been in it, one press opens it. No password is asked, because nobody knows one. An account somebody has been in still needs a code and its password before the first link
+- When the shop has not confirmed an e-mail address, the panel sends a code to it first
+- Only for accounts the shop makes from this version on. Whoever has an older one chooses a password with "Forgot password" first
+
 ## 1.1.2
 
 - Fixed: when a browser called itself something unreadable, a new link or passkey was kept, but the activity log had no entry of it and no letter went out. Now both always happen. Nobody could get into an account of somebody else this way

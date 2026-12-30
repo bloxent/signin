@@ -21,9 +21,11 @@ while (($line = fgets(STDIN)) !== false) {
     // Starts from nothing: no providers, no people but the four of the tests.
     'fresh' => (function () use ($secret): bool {
         array_map('unlink', glob('/app/storage/logs/laravel-*.log'));
+        // Also what an earlier run on the same panel switched on.
+        Pterodactyl\Facades\Extensions::settings('signin')->forgetByPrefix('');
         DB::table('signin_accounts')->delete();
         DB::table('signin_links')->delete();
-        foreach (['signin_providers', 'signin_proven', 'signin_passkeys'] as $table) {
+        foreach (['signin_providers', 'signin_proven', 'signin_passkeys', 'signin_unopened'] as $table) {
             Schema::hasTable($table) && DB::table($table)->delete();
         }
         Schema::dropIfExists('signin_tests_staff');
@@ -33,7 +35,7 @@ while (($line = fgets(STDIN)) !== false) {
             $user = User::query()->where('username', $name)->first() ?? app(Pterodactyl\Contracts\Users\CreatesUsers::class)->create([
                 'email' => "$name@example.test", 'username' => $name, 'name_first' => ucfirst($name), 'name_last' => 'Example', 'root_admin' => $admin, 'password' => 'only-for-tests-1',
             ]);
-            $user->forceFill(['root_admin' => $admin, 'language' => 'en', 'email' => "$name@example.test", 'password' => Illuminate\Support\Facades\Hash::make('only-for-tests-1'), 'use_totp' => $name === 'theo', 'totp_secret' => $name === 'theo' ? Crypt::encrypt($secret) : null])->saveQuietly();
+            $user->forceFill(['root_admin' => $admin, 'language' => 'en', 'email' => "$name@example.test", 'password' => Illuminate\Support\Facades\Hash::make('only-for-tests-1'), 'use_totp' => $name === 'theo', 'totp_authenticated_at' => null, 'totp_secret' => $name === 'theo' ? Crypt::encrypt($secret) : null])->saveQuietly();
         }
         // With Sign-up beside it nobody new comes in until its owner says so. The tests that ask about it change this themselves.
         class_exists('Signup\\Options') && Pterodactyl\Facades\Extensions::settings('signup')->set('options', ['way' => 'open'] + Signup\Options::all());
@@ -89,6 +91,17 @@ while (($line = fgets(STDIN)) !== false) {
 
         return true;
     })() : false,
+    // A key as an owner gives it to a shop.
+    'key' => (function (): string {
+        $rights = [];
+        foreach (Pterodactyl\Services\Acl\Api\AdminAcl::getResourceList() as $one) {
+            $rights["r_$one"] = 3;
+        }
+        $key = app(Pterodactyl\Contracts\Api\CreatesApiKeys::class)->create(Pterodactyl\Models\ApiKey::TYPE_APPLICATION, ['memo' => 'tests', 'user_id' => User::query()->where('username', 'admin')->value('id'), 'allowed_ips' => []], $rights);
+
+        return $key->identifier.decrypt($key->token);
+    })(),
+    'password' => User::query()->where('username', $asked['username'])->firstOrFail()->forceFill(['password' => Illuminate\Support\Facades\Hash::make('only-for-tests-1')])->save(),
     'language' => User::query()->where('username', $asked['username'])->update(['language' => $asked['language']]),
     // What Zrzur Bot asks. The bot itself is not here, so it is played: only where it is at.
     'zrzur' => (function () use ($asked): array {

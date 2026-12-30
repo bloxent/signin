@@ -1,7 +1,7 @@
 # Sign-in
 
-People sign in to your panel with an account they already have: Zrzur, Google, Microsoft, GitHub, GitLab, Twitch, Steam, or a provider
-of your own. Or with a passkey: a finger, a face or a PIN instead of a password.
+People sign in to your panel with an account they already have: Zrzur, Google, Microsoft, GitHub, GitLab, Twitch, Steam, your shop
+with Paymenter, or a provider of your own. Or with a passkey: a finger, a face or a PIN instead of a password.
 
 Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
@@ -25,9 +25,9 @@ that one word stays English.
 
 ### Add a provider
 
-Nine kinds, Zrzur first.
+Ten kinds, Zrzur first.
 
-![The first step of adding a provider with the nine kinds](art/kinds.webp)
+![The first step of adding a provider with the ten kinds](art/kinds.webp)
 
 ### Copy the redirect address and enter the keys
 
@@ -58,6 +58,12 @@ Switch on your own GitLab and enter its address.
 Steam gives out no keys for this.
 
 ![The keys step for Steam without any boxes](art/keys-steam.webp)
+
+### Paymenter: your shop opens the panel
+
+One address and two keys. Customers press one button and are at their servers.
+
+![The keys step for Paymenter with the address of the shop](art/keys-paymenter.webp)
 
 ### Change a provider later
 
@@ -159,6 +165,7 @@ OpenID Connect and OAuth 2 show a plain key. You can choose a picture of your ow
 | GitLab | client ID and secret of an application; for your own GitLab its address | yes |
 | Twitch | client ID and secret of an application | when a rule needs it |
 | Steam | nothing | no |
+| Paymenter | address of the shop, client ID and secret | yes; confirmed only when the customer confirmed it in the shop |
 | OpenID Connect | issuer address, client ID, secret if there is one | when the provider sends it |
 | OAuth 2 | three addresses, the names of the fields in the profile, client ID, secret if there is one | when you name the fields |
 
@@ -181,16 +188,30 @@ and takes each one once. A new person therefore enters an address and confirms i
 Its address goes through the same guard as every other: only public https, no private networks, and nothing is followed to another place. For a GitLab in your own network see
 "A provider inside your own network".
 
+### Paymenter
+
+In the shop, open "Admin", "Other", "OAuth Clients" and make a client with the redirect address. Nothing has to be installed in the shop.
+
+New customers get an account in the panel, and customers whose account the shop made are led into it. Both can be switched off in the step about people.
+The panel notes every account that a program makes over the application API without a password, until somebody comes in for the first time. Such an account
+has never belonged to anybody, so one press opens it when the shop has confirmed the e-mail address, and a code to that address when it has not. After the
+first sign-in, or as soon as a password was chosen, it is an account like every other. Administrators are never opened this way, and no other kind of provider can do it.
+
+An account the shop made before Sign-in 1.2 is not noted. Its owner presses "Forgot password" once, and then links with the code and that password.
+
+The shop asks the customer once whether the panel may see the profile. The panel reads the number, the name, the e-mail address and whether it is confirmed; it
+keeps no token. The shop itself has no way to give a token back, so it lapses there by itself.
+
 ### Others
 
 OpenID Connect is for Authentik, Keycloak and others that describe themselves at `/.well-known/openid-configuration`. The provider has to sign with a key
 (RS, PS, ES or EdDSA). HS256, which signs with the client secret, is refused; at Authentik choose a signing key for that reason.
 
-For something that only speaks OAuth 2, such as Paymenter, take the addresses from its documentation of your version.
+For something that only speaks OAuth 2, take the addresses from its documentation of your version.
 
 | Rule | At first | What it does |
 |---|---|---|
-| Recognise people by their e-mail address | off | When the provider says an address is verified and an account here has the same one, the person can link both. See below what they have to prove. Never for administrators or people with a Staff role |
+| Recognise people by their e-mail address | off, on for Paymenter | When the provider says an address is verified and an account here has the same one, the person can link both. See below what they have to prove. Never for administrators or people with a Staff role |
 | Make an account for new people | off | Off: only people with an account here can use the button, after linking it |
 | Only members of these Zrzur servers | empty | Asks Zrzur for the person's servers (`servers.read`) |
 | Only e-mail addresses at | empty | Domains, exactly as written; `example.com` does not include `mail.example.com` |
@@ -282,8 +303,8 @@ package, so no browser loads anything from the providers. Passkeys stay between 
 - Sessions that are open go on. A person who no longer fits your lists is refused at the next sign-in, not thrown out. Their password keeps working too.
 - The panel cannot lock accounts, so this extension cannot either. A deleted account is gone together with its links.
 - The address of a provider cannot change while people are linked with it: under another address the same number may be somebody else.
-- Tried with a pretended provider (see below) and, for signing in, linking and unlinking, with a Zrzur 27.0.0 on a computer of ours. **Google, Microsoft, GitHub, GitLab,
-  Twitch, Steam, Authentik, Keycloak and Paymenter have not been tried with a real account yet;** the pretended ones answer as their documentation says.
+- Tried with a pretended provider (see below) and, for signing in, linking and unlinking, with a Zrzur 27.0.0 and a Paymenter 1.6.3 on a computer of ours. **Google, Microsoft, GitHub, GitLab,
+  Twitch, Steam, Authentik and Keycloak have not been tried with a real account yet;** the pretended ones answer as their documentation says.
 - A passkey belongs to the name of the panel. When the panel moves to another address, the old ones are named as such on the account page, open nothing, and
   everybody adds new ones.
 - Passkeys were tried with the pretended device of Chrome, not yet with a real phone or security key.

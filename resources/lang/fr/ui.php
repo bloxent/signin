@@ -219,6 +219,7 @@ return [
         'gitlab' => 'gitlab.com ou le vôtre. Donne un nom et une adresse e-mail',
         'twitch' => 'Donne un nom et une adresse e-mail',
         'steam' => 'Sans aucune clé. Donne seulement un numéro, ni nom ni adresse e-mail',
+        'paymenter' => 'Votre boutique. Les clients entrent avec leur compte de là-bas et trouvent leurs serveurs',
     ],
     'tenant' => [
         'label' => 'Qui peut se connecter',
@@ -239,6 +240,7 @@ return [
         'token' => 'Adresse des jetons',
         'profile' => 'Adresse du profil',
         'gitlab' => 'Adresse de votre GitLab',
+        'shop' => 'Adresse de votre boutique',
     ],
     'field' => [
         'about' => 'Les noms utilisés par le fournisseur. Un point descend d’un niveau, comme dans user.id.',
@@ -253,6 +255,7 @@ return [
         'always' => 'Les personnes qui l’ont lié sur leur page de compte peuvent se connecter avec. Les interrupteurs concernent toutes les autres.',
         'email' => 'Reconnaître les personnes à leur adresse e-mail',
         'email_text' => 'Quand le fournisseur dit qu’une adresse est vérifiée et qu’un compte ici a la même, la personne peut lier les deux : avec un code envoyé à cette adresse et le mot de passe du compte. Ensuite, un clic suffit pour d’autres fournisseurs. Jamais pour les administrateurs ni les personnes ayant un rôle Staff.',
+        'email_shop' => 'Si la boutique a créé ici un compte pour son client et que personne n’y est encore entré, un clic l’ouvre. Une adresse que la boutique n’a pas confirmée reçoit d’abord un code. Tout autre compte avec la même adresse demande un code et son mot de passe. Jamais pour les administrateurs ni les personnes ayant un rôle Staff.',
         'email_risk' => 'Ici, chacun peut changer l’adresse de son compte sans preuve. C’est pourquoi le code et le mot de passe sont tous deux demandés, et de nouveau après chaque changement d’adresse.',
         'create' => 'Créer un compte pour les nouveaux venus',
         'create_text' => 'Sinon, seules les personnes ayant déjà un compte ici peuvent l’utiliser. Les nouveaux comptes ne sont jamais administrateurs.',
@@ -399,5 +402,8 @@ return [
         'twitch_2' => 'Saisissez l’adresse de redirection sous « OAuth Redirect URLs » et choisissez une catégorie.',
         'twitch_3' => 'Rouvrez l’application avec « Manage », appuyez sur « New Secret » et copiez-le avec l’identifiant du client dans les champs ci-dessous.',
         'steam' => 'Steam ne demande ni inscription ni clés. Il ne donne au panel que le numéro du compte Steam ; le panel demande chaque fois à Steam si la réponse est authentique.',
+        'paymenter_1' => 'Dans votre boutique, ouvrez « Admin », « Other » et « OAuth Clients », puis appuyez sur « New OAuth Client ».',
+        'paymenter_2' => 'Saisissez un nom quelconque, mettez l’adresse de redirection dans « Redirect » et appuyez sur Entrée à cet endroit, puis créez-le.',
+        'paymenter_3' => 'Copiez le secret tout de suite : la boutique ne l’affiche que cette fois. Le « Client id » se trouve sur la page du client.',
     ],
 ];

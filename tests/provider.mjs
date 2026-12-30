@@ -143,12 +143,14 @@ createServer(async (request, response) => {
     const json = (data, status = 200) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(data));
     const body = await read(request);
     const tenant = /^\/ms\/([^/]+)\//.exec(url.pathname)?.[1];
-    const flavour = tenant ? 'ms' : (/^\/(zrzur|plain|gitlab|twitch)\//.exec(url.pathname)?.[1] ?? 'oidc');
+    const flavour = tenant ? 'ms' : (/^\/(zrzur|plain|gitlab|twitch|paymenter)\//.exec(url.pathname)?.[1] ?? 'oidc');
     // Every flavour has its own addresses; behind them is the same work.
     const path = flavour === 'oidc' ? url.pathname
         : flavour === 'ms' ? ({ '/v2.0/.well-known/openid-configuration': '/.well-known/openid-configuration', '/oauth2/v2.0/authorize': '/authorize', '/oauth2/v2.0/token': '/token', '/discovery/v2.0/keys': '/keys' }[url.pathname.slice(4 + tenant.length)] ?? '/nothing')
         : flavour === 'gitlab' ? url.pathname.slice(7).replace(/^\/oauth\/discovery\/keys$/, '/keys').replace(/^\/oauth\/(authorize|token|userinfo)$/, '/$1')
         : flavour === 'twitch' ? url.pathname.slice(7).replace(/^\/oauth2/, '')
+        // The addresses of a real Paymenter 1.6.3.
+        : flavour === 'paymenter' ? ({ '/oauth/authorize': '/authorize', '/api/oauth/token': '/token', '/api/me': '/shop-me' }[url.pathname.slice(10)] ?? '/nothing')
         : url.pathname.slice(6);
     const bearer = tokens.get((request.headers.authorization ?? '').replace(/^Bearer /, ''));
 
@@ -251,6 +253,7 @@ createServer(async (request, response) => {
             : !ask.redirect_uri?.startsWith(ours) ? 'this redirect address is not registered'
             : ask.response_type !== 'code' || !ask.state ? 'response_type and state are needed'
             : ask.code_challenge_method !== 'S256' || !/^[\w-]{43,128}$/.test(ask.code_challenge ?? '') ? 'PKCE with S256 is needed'
+            : flavour === 'paymenter' && ask.scope !== 'profile' ? 'unknown scope'
             : flavour === 'zrzur' && !(ask.scope ?? '').split(' ').every((one) => ['identify', 'servers.read'].includes(one)) ? 'unknown scope'
             : '';
         // As at a real one: such mistakes are shown here and never sent on.
@@ -328,6 +331,15 @@ createServer(async (request, response) => {
     if (path === '/userinfo') return json({ sub: lie === 'other-info' ? 'somebody' : who.sub, name: who.name, ...((flavour !== 'gitlab' || scopes.includes('email')) && { email: who.email, email_verified: who.verified }) });
     if (path === '/oauth2/@me' && scopes.includes('identify')) return json({ _id: who.sub, username: who.username, discriminator: '0001', display_name: who.name });
     if (path === '/oauth2/@me/servers' && scopes.includes('servers.read')) return json(who.servers.map((_id) => ({ _id, name: 'A server', owner: false, can_manage: false, permissions: '0' })));
+    // What Paymenter 1.6.3 says, with everything it says besides.
+    if (path === '/shop-me' && scopes.includes('profile')) {
+        const [first, ...last] = who.name.split(' ');
+
+        return json({
+            ...(lie !== 'no-sub' && { id: Number(who.sub) || who.sub }), first_name: first || null, last_name: last.join(' ') || null, email: who.email, role_id: 1,
+            email_verified_at: who.verified ? '2026-12-30T15:30:00.000000Z' : null, created_at: '2026-12-30T15:30:00.000000Z', updated_at: '2026-12-30T15:30:00.000000Z',
+        });
+    }
     if (path === '/me') return json({ user: { id: Number(who.sub) || who.sub, name: who.name, email: who.email, email_ok: who.verified } });
     json({ error: 'not_found' }, 404);
 }).listen(Number(PORT), () => console.log(`Pretended provider at ${PUBLIC}`));

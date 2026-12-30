@@ -98,6 +98,7 @@ final class Client
         return match ($this->provider->kind) {
             'zrzur' => $this->zrzur($access),
             'github' => $this->github($access),
+            'paymenter' => $this->paymenter($access),
             'oauth' => $this->plain($access),
             default => $this->openId($tokens, $access, $nonce),
         };
@@ -193,7 +194,8 @@ final class Client
             return $later;
         }
         $address = $this->signInAddress(['state' => 'bloxent-check', 'verifier' => Attempts::random(), 'nonce' => Attempts::random()]);
-        if ($this->provider->speaksOpenId()) {
+        // Paymenter's sign-in (Laravel Passport) knows the word as well.
+        if ($this->provider->speaksOpenId() || $this->provider->kind === 'paymenter') {
             $address .= '&prompt=none';
         }
         try {
@@ -311,6 +313,17 @@ final class Client
         $username = self::text($me, 'login');
 
         return new Identity($this->id($me, 'id'), self::text($me, 'name') ?: $username, $username, $email, $email !== null);
+    }
+
+    /** A shop with Paymenter. It says much about the person; what is not named here is not looked at. */
+    private function paymenter(string $access): Identity
+    {
+        $me = $this->json($this->provider->address('shop').'/api/me', $access);
+        $email = self::email($me['email'] ?? null);
+        $name = trim(self::text($me, 'first_name').' '.self::text($me, 'last_name'));
+
+        // The time of the confirmation. The shop forgets it when somebody changes their address.
+        return new Identity($this->id($me, 'id'), $name ?: (string) strstr((string) $email, '@', true), '', $email, self::text($me, 'email_verified_at') !== '');
     }
 
     private function plain(string $access): Identity
@@ -432,6 +445,8 @@ final class Client
         $address = match ($this->provider->kind) {
             'zrzur' => ['authorize' => $this->provider->address('app').'/oauth2/authorize', 'token' => $this->provider->address('api').'/oauth2/token'][$name],
             'github' => ['authorize' => 'https://github.com/login/oauth/authorize', 'token' => 'https://github.com/login/oauth/access_token'][$name],
+            // routes/web.php and routes/api.php of Paymenter 1.6.
+            'paymenter' => $this->provider->address('shop').['authorize' => '/oauth/authorize', 'token' => '/api/oauth/token'][$name],
             'oauth' => $this->provider->address($name),
             default => $this->document()[['authorize' => 'authorization_endpoint', 'token' => 'token_endpoint'][$name]],
         };

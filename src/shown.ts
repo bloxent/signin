@@ -1,4 +1,4 @@
-export type Kind = 'zrzur' | 'google' | 'microsoft' | 'github' | 'gitlab' | 'twitch' | 'steam' | 'oidc' | 'oauth';
+export type Kind = 'zrzur' | 'google' | 'microsoft' | 'github' | 'gitlab' | 'twitch' | 'steam' | 'paymenter' | 'oidc' | 'oauth';
 
 export interface Door {
     slug: string;
