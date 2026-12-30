@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Fixed: when a browser called itself something unreadable, a new link or passkey was kept, but the activity log had no entry of it and no letter went out. Now both always happen. Nobody could get into an account of somebody else this way
+
 ## 1.1.1
 
 - Byteprint is called Bloxent now, and its command `byp` is `blx`. Only the name changes: your settings and your data stay as they are

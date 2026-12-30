@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Signin;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -21,6 +22,7 @@ final class SigninProvider extends ExtensionProvider
     public function boot(): void
     {
         Named::orStop($this->id(), $this->extensionPath());
+        $this->app->make(Kernel::class)->prependMiddleware(ReadableBrowser::class);
         $this->loadExtensionTranslations();
         // The names of our entries in the activity log live where the panel looks for them.
         $loader = $this->app->make('translator')->getLoader();

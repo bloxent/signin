@@ -46,8 +46,9 @@ let part = '';
 class Browser {
     jar = new Map();
 
-    constructor(home = panel) {
+    constructor(home = panel, agent = undefined) {
         this.home = home;
+        this.agent = agent;
     }
 
     async ask(method, url, body, headers = {}) {
@@ -61,6 +62,7 @@ class Browser {
                 ...(own && { Cookie: [...this.jar].map(([name, value]) => `${name}=${value}`).join('; '), Origin: this.home, Referer: `${this.home}/` }),
                 ...(own && this.jar.has('XSRF-TOKEN') && { 'X-XSRF-TOKEN': decodeURIComponent(this.jar.get('XSRF-TOKEN')) }),
                 ...(body !== undefined && { 'Content-Type': 'application/json' }),
+                ...(own && this.agent && { 'User-Agent': this.agent }),
                 ...headers,
             },
             body: body === undefined ? undefined : JSON.stringify(body),
@@ -568,6 +570,26 @@ const parts = {
         for (let i = 0; i < 6; i++) guesses.push((await mira.post('/extensions/signin/account/link/oidc', { password: 'x' })).data.problem);
         is('guessing the password stops', ['wrong_password', 'too_many'], [guesses[4], guesses[5]]);
         is('walk of the owner is not for others', 403, (await mira.post('/extensions/signin/test/oidc')).status);
+    },
+    async 'a browser with a name no database takes'() {
+        await add(oidc);
+        // These letters leave as the single bytes FF, FE and C3, which are no text in UTF-8.
+        const mira = new Browser(panel, '\u00ff\u00feBrowser \u00c3');
+        is('comes in', 200, (await mira.password('mira')).status);
+        await mira.walk('/extensions/signin/account/link/oidc', { password: 'only-for-tests-1' });
+        is('is told so', 'linked', await message(mira));
+        is('the link is in the log', 1, (await log('signin:link')).length);
+        is('a letter says so', true, Boolean(await letter('mira@example.test', 'can now open your account')));
+        await admin.post(`${api}/options`, { passkeys: true }, 'PATCH');
+        const own = '/extensions/signin/account/passkeys';
+        const { data: asked } = await mira.post(`${own}/ask`, { password: 'only-for-tests-1' });
+        is('a passkey is made', 201, (await mira.post(own, { ...new Device().make(asked), name: 'Key' })).status);
+        is('the passkey is in the log', 1, (await log('signin:passkey.create')).length);
+        is('a letter says that too', true, Boolean(await letter('mira@example.test', 'passkey')));
+        const guest = new Browser(panel, '\u00ff\u00feBrowser \u00c3');
+        await guest.enter('oidc');
+        is('comes in through the provider', 'mira', await guest.who());
+        is('that is in the log too', 1, (await log('signin:login')).length);
     },
     async 'rights and wrong input of the owner page'() {
         const one = await add(oidc);
